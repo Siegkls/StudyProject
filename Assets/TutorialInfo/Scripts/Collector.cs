@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class Collector : MonoBehaviour
 {
-    [SerializeField] private int _crystalsToOpen = 4;
+    [SerializeField] private int _crystalsToOpen = 3;
     [SerializeField] private Door _door;
 
     private int _crystals;

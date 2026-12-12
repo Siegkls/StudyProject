@@ -1,5 +1,7 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class Cannon : MonoBehaviour
 {
@@ -7,18 +9,76 @@ public class Cannon : MonoBehaviour
     [SerializeField] private float _force = 20f;
     [SerializeField] private float _lifetime = 5f;
 
+    [SerializeField] private TMP_Text _prompt;
+    [SerializeField] private Transform _playerCamera;
+    [SerializeField] private Transform _barrel;
+
+    [SerializeField] private float _interactionDistance = 3f;
+    [SerializeField] private float _aimAngle = 10f;
+
+    private bool _canShoot;
+
+    void Start()
+    {
+        if (_prompt != null)
+            _prompt.gameObject.SetActive(false);
+    }
+
     void Update()
     {
-        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        _canShoot = IsLookingAtCannon();
+
+        if (_prompt != null)
+            _prompt.gameObject.SetActive(_canShoot);
+
+        if (_canShoot &&
+            Keyboard.current != null &&
+            Keyboard.current.fKey.wasPressedThisFrame)
         {
-            // Создаем в сцене копию префаба там, где стоит пушка, и с ее поворотом
-            GameObject ball = Instantiate(_ballPrefab, transform.position, transform.rotation);
-
-            // Толкаем шар вперед по направлению пушки
-            ball.GetComponent<Rigidbody>().AddForce(transform.forward * _force, ForceMode.Impulse);
-
-            // Уничтожаем шар через несколько секунд
-            Destroy(ball, _lifetime);
+            Shoot();
         }
+    }
+
+    bool IsLookingAtCannon()
+    {
+        if (_playerCamera == null || _barrel == null)
+            return false;
+
+        Vector3 directionToCannon =
+            _barrel.position - _playerCamera.position;
+
+        if (directionToCannon.magnitude > _interactionDistance)
+            return false;
+
+        float angle = Vector3.Angle(
+            _playerCamera.forward,
+            directionToCannon
+        );
+
+        return angle <= _aimAngle;
+    }
+
+    void Shoot()
+    {
+        if (_ballPrefab == null || _barrel == null)
+            return;
+
+        GameObject ball = Instantiate(
+            _ballPrefab,
+            _barrel.position + _barrel.forward * 1.5f,
+            _barrel.rotation
+        );
+
+        Rigidbody rb = ball.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+            rb.AddForce(
+                _barrel.forward * _force,
+                ForceMode.Impulse
+            );
+        }
+
+        Destroy(ball, _lifetime);
     }
 }
