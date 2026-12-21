@@ -1,215 +1,241 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(CharacterController))]
 public class FirstPersonController : MonoBehaviour
 {
     [Header("Движение")]
-    [SerializeField] private float _speed = 5f;
-    [SerializeField] private float _jumpSpeed = 6f;
-    [SerializeField] private float _gravity = -20f;
-    [SerializeField] private float _mouseSensitivity = 0.1f;
-    [SerializeField] private float _maxLookAngle = 80f;
-    [SerializeField] private Transform _cameraTransform;
+    [SerializeField] float _speed = 5f;
+    [SerializeField] float _jumpSpeed = 6f;
+    [SerializeField] float _gravity = -20f;
+    [SerializeField] float _mouseSensitivity = 0.04f;
+    [SerializeField] float _maxLookAngle = 80f;
+    [SerializeField] Transform _cameraTransform;
 
     [Header("Бег")]
-    [SerializeField] private float _runMultiplier = 1.8f;
-    [SerializeField] private float _fovIncrease = 10f;
-    [SerializeField] private float _fovSmooth = 7f;
+    [SerializeField] float _forwardRunMultiplier = 1.4f;
+    [SerializeField] float _fovIncrease = 10f;
+    [SerializeField] float _fovSmooth = 7f;
 
     [Header("Звуки шагов")]
-    [SerializeField] private AudioSource _footstepSource;
-    [SerializeField] private AudioClip _walkSound;
-    [SerializeField] private AudioClip _runSound;
-    [SerializeField] private AudioClip _landSound;
-    [SerializeField] private float _walkInterval = 0.48f;
-    [SerializeField] private float _runInterval = 0.29f;
+    [SerializeField] AudioSource _footstepSource;
+    [SerializeField] AudioClip _walkSound, _runSound, _landSound;
+    [SerializeField] float _walkInterval = 0.48f;
+    [SerializeField] float _runInterval = 0.29f;
+    [SerializeField, Range(0, 1)] float _walkVolume = 0.25f;
+    [SerializeField, Range(0, 1)] float _runVolume = 0.5f;
+    [SerializeField, Range(0, 1)] float _landVolume = 0.45f;
 
-    private const float GroundedVelocity = -2f;
+    [Header("Паладин")]
+    [SerializeField] Animator _animator;
+    [SerializeField] float _crouchHeight = 1.25f;
+    [SerializeField] float _crouchSpeed = 1.8f;
+    [SerializeField] float _rollDistance = 3.8f;
+    [SerializeField, Min(0.1f)] float _rollDuration = 1.05f;
 
-    private CharacterController _controller;
-    private Camera _camera;
+    [Header("Камера")]
+    [SerializeField] bool _thirdPerson;
+    [SerializeField] float _cameraDistance = 3f;
+    [SerializeField] LayerMask _obstacles = ~0;
 
-    private InputAction _moveAction;
-    private InputAction _lookAction;
-    private InputAction _jumpAction;
-
-    private float _verticalVelocity;
-    private float _pitch;
-    private float _normalSpeed;
-    private float _normalFov;
-    private float _stepTimer;
-
-    private bool _isRunning;
+    CharacterController body;
+    Camera cam;
+    Renderer[] meshes;
+    InputAction move, look, jump;
+    Vector3 originalCenter, eye, rollDirection;
+    float vertical, standingHeight, baseFov, pitch, stepTimer, rollLeft;
+    float speedFactor = 1f;
+    bool low, jumping, rolling;
 
     void Awake()
     {
-        _controller = GetComponent<CharacterController>();
-        _camera = _cameraTransform.GetComponent<Camera>();
-
-        _normalSpeed = _speed;
-        _normalFov = _camera.fieldOfView;
+        body = GetComponent<CharacterController>();
+        if (!_animator) _animator = GetComponentInChildren<Animator>(true);
+        if (!_cameraTransform) _cameraTransform = transform.Find("Camera");
+        if (!_footstepSource) _footstepSource = GetComponentInChildren<AudioSource>(true);
+        if (!_animator || !_cameraTransform ||
+            !_cameraTransform.TryGetComponent(out cam))
+        {
+            Debug.LogError("На Player укажи Camera Transform и Animator паладина.", this);
+            enabled = false;
+            return;
+        }
+        standingHeight = body.height;
+        originalCenter = body.center;
+        eye = _cameraTransform.localPosition;
+        // До первого изменения в меню используем значения сцены.
+        if (PlayerPrefs.HasKey("Dungeon.MouseTicks"))
+            _mouseSensitivity = DungeonMainMenu.Sensitivity;
+        if (PlayerPrefs.HasKey("Dungeon.Fov"))
+            cam.fieldOfView = DungeonMainMenu.FieldOfView;
+        baseFov = cam.fieldOfView;
+        _animator.applyRootMotion = false;
+        meshes = _animator.GetComponentsInChildren<Renderer>(true);
     }
 
     void Start()
     {
-        _moveAction = InputSystem.actions.FindAction("Move");
-        _lookAction = InputSystem.actions.FindAction("Look");
-        _jumpAction = InputSystem.actions.FindAction("Jump");
-
+        move = InputSystem.actions.FindAction("Move", true);
+        look = InputSystem.actions.FindAction("Look", true);
+        jump = InputSystem.actions.FindAction("Jump", true);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
 
-    void Update()
-    {
-        if (Time.timeScale == 0f) return;
-
-        // Управление мышью
-        Vector2 look = _lookAction.ReadValue<Vector2>()
-            * _mouseSensitivity;
-
-        transform.Rotate(0, look.x, 0);
-
-        _pitch = Mathf.Clamp(
-            _pitch - look.y,
-            -_maxLookAngle,
-            _maxLookAngle
-        );
-
-        _cameraTransform.localRotation =
-            Quaternion.Euler(_pitch, 0, 0);
-
-        // Движение
-        Vector2 input = _moveAction.ReadValue<Vector2>();
-        input = Vector2.ClampMagnitude(input, 1f);
-
-        bool isMoving = input.sqrMagnitude > 0.01f;
-
-        // Бег на левый Shift
-        _isRunning = Keyboard.current != null &&
-                     Keyboard.current.leftShiftKey.isPressed &&
-                     isMoving;
-
-        float currentSpeed = _isRunning
-            ? _speed * _runMultiplier
-            : _speed;
-
-        Vector3 velocity =
-            (transform.right * input.x +
-             transform.forward * input.y) * currentSpeed;
-
-        // Прыжок
-        if (_controller.isGrounded)
-        {
-            _verticalVelocity = GroundedVelocity;
-
-            if (_jumpAction.WasPressedThisFrame())
-            {
-                _verticalVelocity = _jumpSpeed;
-            }
-        }
-
-        // Гравитация
-        _verticalVelocity += _gravity * Time.deltaTime;
-        velocity.y = _verticalVelocity;
-
-        bool wasGrounded = _controller.isGrounded;
-
-        _controller.Move(velocity * Time.deltaTime);
-
-        // Звук приземления
-        if (!wasGrounded && _controller.isGrounded &&
-            _verticalVelocity < -3f)
-        {
-            if (_footstepSource != null && _landSound != null)
-            {
-                _footstepSource.pitch = 1f;
-                _footstepSource.PlayOneShot(_landSound, 0.45f);
-            }
-
-            _stepTimer = 0.3f;
-        }
-
-        // Проверка реального движения
-        Vector3 actualVelocity = _controller.velocity;
-        actualVelocity.y = 0f;
-
-        bool moving = actualVelocity.sqrMagnitude > 0.1f;
-
-        // Плавное изменение FOV
-        float targetFov = _isRunning && moving
-            ? _normalFov + _fovIncrease
-            : _normalFov;
-
-        _camera.fieldOfView = Mathf.Lerp(
-            _camera.fieldOfView,
-            targetFov,
-            Time.deltaTime * _fovSmooth
-        );
-
-        // Воспроизведение шагов
-        HandleFootsteps(moving && isMoving);
-    }
-
-    private void HandleFootsteps(bool moving)
-    {
-        // В воздухе шаги не проигрываются
-        if (!_controller.isGrounded)
-        {
-            _stepTimer = 0f;
-            return;
-        }
-
-        if (!moving)
-        {
-            _stepTimer = Mathf.Max(
-                0f,
-                _stepTimer - Time.deltaTime
-            );
-
-            return;
-        }
-
-        if (_footstepSource == null) return;
-
-        _stepTimer -= Time.deltaTime;
-
-        if (_stepTimer <= 0f)
-        {
-            AudioClip clip = _isRunning
-                ? _runSound
-                : _walkSound;
-
-            if (clip == null) return;
-
-            // Случайное изменение тональности
-            _footstepSource.pitch = Random.Range(0.94f, 1.06f);
-
-            float volume = _isRunning ? 0.5f : 0.25f;
-
-            _footstepSource.PlayOneShot(clip, volume);
-
-            _stepTimer = _isRunning
-                ? _runInterval
-                : _walkInterval;
-        }
-    }
-
-    // Работа зоны ускорения
     public void SetSpeedMultiplier(float multiplier)
     {
-        _speed = _normalSpeed * multiplier;
+        speedFactor = multiplier;
     }
 
-    // Отключение управления при катсцене и паузе
+    void Update()
+    {
+        if (Time.timeScale == 0f || !cam || !_animator || !body.enabled) return;
+        float dt = Time.deltaTime;
+        var kb = Keyboard.current;
+        if (kb != null && kb.vKey.wasPressedThisFrame) _thirdPerson = !_thirdPerson;
+
+        Vector2 mouse = look.ReadValue<Vector2>() * _mouseSensitivity;
+        if (!rolling) transform.Rotate(0, mouse.x, 0);
+        pitch = Mathf.Clamp(pitch - mouse.y, -_maxLookAngle, _maxLookAngle);
+        _cameraTransform.localRotation = Quaternion.Euler(pitch, 0, 0);
+
+        bool grounded = body.isGrounded;
+        bool ctrl = kb != null && kb.leftCtrlKey.isPressed;
+        if (!rolling)
+        {
+            if (ctrl && grounded && !jumping) SetLow(true);
+            else if (!ctrl && low && CanStand()) SetLow(false);
+        }
+
+        bool startRoll = grounded && !low && !rolling && !jumping &&
+                         kb != null && kb.qKey.wasPressedThisFrame;
+        if (startRoll)
+        {
+            rolling = true;
+            rollLeft = _rollDuration;
+            rollDirection = transform.forward;
+            SetLow(true);
+            _animator.SetTrigger("Roll");
+        }
+
+        if (grounded)
+        {
+            vertical = -2f;
+            if (!rolling && !low && !jumping && jump.WasPressedThisFrame())
+            {
+                vertical = _jumpSpeed;
+                jumping = true;
+                _animator.SetTrigger("Jump");
+            }
+        }
+        vertical += _gravity * dt;
+
+        Vector2 input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
+        // Спринт только прямо вперёд. При движении по диагонали остаётся ходьба.
+        bool forwardOnly = input.y > 0.1f && Mathf.Abs(input.x) < 0.1f;
+        bool run = forwardOnly && !low && !rolling && kb != null && kb.leftShiftKey.isPressed;
+        float speed = low ? _crouchSpeed : _speed * speedFactor * (run ? _forwardRunMultiplier : 1f);
+        Vector3 delta = (transform.right * input.x + transform.forward * input.y) * speed * dt;
+        if (rolling)
+        {
+            float portion = Mathf.Min(dt, rollLeft) / _rollDuration;
+            delta = rollDirection * (_rollDistance * portion);
+            rollLeft -= dt;
+        }
+        delta.y = vertical * dt;
+        CollisionFlags flags = body.Move(delta);
+        if ((flags & CollisionFlags.Above) != 0 && vertical > 0) vertical = 0;
+        if (body.isGrounded && vertical <= 0)
+        {
+            jumping = false;
+            if (!grounded && vertical < -3f && !rolling)
+            {
+                PlaySound(_landSound, _landVolume, 1f);
+                stepTimer = 0.3f;
+            }
+        }
+
+        Vector3 planar = body.velocity;
+        planar.y = 0;
+        bool moving = input.sqrMagnitude > 0.01f && planar.sqrMagnitude > 0.01f;
+        _animator.SetBool("IsCrouching", low && !rolling);
+        _animator.SetFloat("Speed", moving && !low && !rolling ? (run ? 2f : 1f) : 0f);
+        float targetFov = baseFov + (run && moving ? _fovIncrease : 0f);
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, dt * _fovSmooth);
+
+        stepTimer -= dt;
+        if (moving && body.isGrounded && !rolling && stepTimer <= 0f)
+        {
+            PlaySound(run ? _runSound : _walkSound,
+                      run ? _runVolume : _walkVolume * (low ? 0.55f : 1f),
+                      Random.Range(0.94f, 1.06f));
+            stepTimer = run ? _runInterval : (low ? 0.7f : _walkInterval);
+        }
+        if (rolling && rollLeft <= 0)
+        {
+            rolling = false;
+            if (!ctrl && CanStand()) SetLow(false);
+        }
+    }
+
+    void SetLow(bool value)
+    {
+        if (low == value) return;
+        low = value;
+        float height = low ? Mathf.Clamp(_crouchHeight, 2 * body.radius, standingHeight)
+                           : standingHeight;
+        body.height = height;
+        body.center = originalCenter - Vector3.up * ((standingHeight - height) * 0.5f);
+    }
+
+    // Проверяем только пространство над головой. Триггеры уровня не мешают вставать.
+    bool CanStand()
+    {
+        Vector3 top = transform.TransformPoint(body.center) +
+                      Vector3.up * (body.height * 0.5f - body.radius);
+        var hits = Physics.OverlapCapsule(top, top + Vector3.up * (standingHeight - body.height),
+                                          body.radius * 0.95f, _obstacles, QueryTriggerInteraction.Ignore);
+        foreach (var hit in hits)
+            if (!hit.transform.IsChildOf(transform)) return false;
+        return true;
+    }
+
+    void LateUpdate()
+    {
+        if (!cam || !body || Time.timeScale == 0f) return;
+        Vector3 pivot = transform.TransformPoint(eye - Vector3.up * (standingHeight - body.height));
+        float distance = 0;
+        if (_thirdPerson)
+        {
+            distance = _cameraDistance;
+            Vector3 back = -_cameraTransform.forward;
+            if (Physics.SphereCast(pivot, 0.22f, back, out RaycastHit hit,
+                distance, _obstacles, QueryTriggerInteraction.Ignore))
+                distance = Mathf.Max(0, hit.distance - 0.05f);
+        }
+        _cameraTransform.position = pivot - _cameraTransform.forward * distance;
+        ShowPaladin(!cam.enabled || (_thirdPerson && distance > 0.65f));
+    }
+
+    void ShowPaladin(bool visible)
+    {
+        if (meshes == null) return;
+        foreach (var mesh in meshes)
+            if (mesh) mesh.forceRenderingOff = !visible;
+    }
+
+    void PlaySound(AudioClip clip, float volume, float tone)
+    {
+        if (!_footstepSource || !clip) return;
+        _footstepSource.pitch = tone;
+        _footstepSource.PlayOneShot(clip, volume);
+    }
+
     void OnDisable()
     {
-        if (_camera != null)
-            _camera.fieldOfView = _normalFov;
-
-        if (_footstepSource != null)
-            _footstepSource.Stop();
-
-        _stepTimer = 0f;
+        if (cam) cam.fieldOfView = baseFov;
+        if (_footstepSource) _footstepSource.Stop();
+        if (cam && !cam.enabled) ShowPaladin(true);
+        stepTimer = 0;
     }
 }

@@ -2,28 +2,36 @@ using UnityEngine;
 
 public class Door : MonoBehaviour
 {
-    [SerializeField] private float _openHeight = 3f;  // на сколько метров подняться
-    [SerializeField] private float _speed = 2f;       // метров в секунду
+    [SerializeField, Min(0)] private float _openHeight = 3f;
+    [SerializeField, Min(0.01f)] private float _speed = 2f;
 
-    private bool _isOpening;
-    private float _topY;  // высота, на которой дверь остановится
+    private Vector3 closed;
+    private bool opening;
+    private Vector3 Top => closed + Vector3.up * _openHeight;
 
-    void Start()
+    private void Awake() => closed = transform.position;
+
+    // Обычное открытие, если катсцена не назначена.
+    public void Open() => opening = true;
+
+    private void Update()
     {
-        _topY = transform.position.y + _openHeight;
+        if (!opening) return;
+        transform.position = Vector3.MoveTowards(transform.position, Top,
+            Mathf.Max(0.01f, _speed) * Time.deltaTime);
+        if (transform.position == Top) OpenInstantly();
     }
 
-    void Update()
+    public void SetOpeningTime(float seconds)
     {
-        if (_isOpening && transform.position.y < _topY)
-        {
-            transform.Translate(0, _speed * Time.deltaTime, 0);  // сдвигаем дверь вверх
-        }
+        opening = false;
+        transform.position = Vector3.MoveTowards(closed, Top,
+            Mathf.Max(0f, seconds) * Mathf.Max(0.01f, _speed));
     }
 
-    public void Open()
+    public void OpenInstantly()
     {
-        _isOpening = true;
-        Debug.Log("Дверь открывается", this);
+        opening = false;
+        transform.position = Top;
     }
 }
