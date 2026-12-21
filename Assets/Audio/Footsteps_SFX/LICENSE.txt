@@ -1,0 +1,18 @@
+REEBOO Labs - Footsteps SFX - License
+
+You may use these sounds, royalty-free, in commercial and non-commercial games, apps and videos,
+in unlimited projects. Credit to REEBOO Labs is appreciated but not required.
+
+You may NOT resell or redistribute the sounds as-is, alone or as part of a sound pack, asset pack,
+library or any other collection. Edited or layered versions may be used inside your own projects,
+but not resold or redistributed as sound assets.
+
+All sounds were synthesized by original code (sole and heel impact models, modal resonators for wood
+planks and metal plates, grain models for grass, leaves, gravel, sand and snow, bubble and splash models
+for water and mud, stick-slip friction for scuffs and board creaks, synthetic room reverb).
+No recordings or third-party samples are included.
+The included Godot scripts and demo scene may be used and modified freely in your projects.
+
+The sounds are provided as-is, without warranty.
+
+(c) REEBOO Labs. Contact: Alrabia@reeboolabs.com

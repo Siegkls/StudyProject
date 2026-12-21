@@ -1,0 +1,290 @@
+[
+ {
+  "name": "concrete_walk_01",
+  "category": "concrete",
+  "base": "walk",
+  "duration": 0.328,
+  "lufs": -21.1,
+  "tp_db": -1.61
+ },
+ {
+  "name": "concrete_run_01",
+  "category": "concrete",
+  "base": "run",
+  "duration": 0.28,
+  "lufs": -21.1,
+  "tp_db": -1.21
+ },
+ {
+  "name": "concrete_land_01",
+  "category": "concrete",
+  "base": "land",
+  "duration": 0.306,
+  "lufs": -17.7,
+  "tp_db": -1.29
+ },
+ {
+  "name": "stone_walk_01",
+  "category": "stone",
+  "base": "walk",
+  "duration": 1.077,
+  "lufs": -21.0,
+  "tp_db": -2.4
+ },
+ {
+  "name": "stone_run_01",
+  "category": "stone",
+  "base": "run",
+  "duration": 1.031,
+  "lufs": -19.5,
+  "tp_db": -1.29
+ },
+ {
+  "name": "stone_land_01",
+  "category": "stone",
+  "base": "land",
+  "duration": 1.139,
+  "lufs": -17.0,
+  "tp_db": -1.09
+ },
+ {
+  "name": "wood_walk_01",
+  "category": "wood",
+  "base": "walk",
+  "duration": 0.435,
+  "lufs": -21.0,
+  "tp_db": -6.0
+ },
+ {
+  "name": "wood_run_01",
+  "category": "wood",
+  "base": "run",
+  "duration": 0.34,
+  "lufs": -19.0,
+  "tp_db": -1.43
+ },
+ {
+  "name": "wood_land_01",
+  "category": "wood",
+  "base": "land",
+  "duration": 0.374,
+  "lufs": -17.0,
+  "tp_db": -1.04
+ },
+ {
+  "name": "metal_walk_01",
+  "category": "metal",
+  "base": "walk",
+  "duration": 0.748,
+  "lufs": -21.0,
+  "tp_db": -4.69
+ },
+ {
+  "name": "metal_run_01",
+  "category": "metal",
+  "base": "run",
+  "duration": 0.712,
+  "lufs": -19.6,
+  "tp_db": -1.26
+ },
+ {
+  "name": "metal_land_01",
+  "category": "metal",
+  "base": "land",
+  "duration": 0.676,
+  "lufs": -17.0,
+  "tp_db": -1.26
+ },
+ {
+  "name": "grass_walk_01",
+  "category": "grass",
+  "base": "walk",
+  "duration": 0.428,
+  "lufs": -21.0,
+  "tp_db": -4.65
+ },
+ {
+  "name": "grass_run_01",
+  "category": "grass",
+  "base": "run",
+  "duration": 0.398,
+  "lufs": -19.0,
+  "tp_db": -3.17
+ },
+ {
+  "name": "grass_land_01",
+  "category": "grass",
+  "base": "land",
+  "duration": 0.398,
+  "lufs": -17.0,
+  "tp_db": -2.97
+ },
+ {
+  "name": "leaves_walk_01",
+  "category": "leaves",
+  "base": "walk",
+  "duration": 0.3,
+  "lufs": -21.0,
+  "tp_db": -5.52
+ },
+ {
+  "name": "leaves_run_01",
+  "category": "leaves",
+  "base": "run",
+  "duration": 0.247,
+  "lufs": -19.0,
+  "tp_db": -3.19
+ },
+ {
+  "name": "leaves_land_01",
+  "category": "leaves",
+  "base": "land",
+  "duration": 0.275,
+  "lufs": -17.0,
+  "tp_db": -4.33
+ },
+ {
+  "name": "gravel_walk_01",
+  "category": "gravel",
+  "base": "walk",
+  "duration": 0.295,
+  "lufs": -21.0,
+  "tp_db": -3.01
+ },
+ {
+  "name": "gravel_run_01",
+  "category": "gravel",
+  "base": "run",
+  "duration": 0.247,
+  "lufs": -19.0,
+  "tp_db": -2.02
+ },
+ {
+  "name": "gravel_land_01",
+  "category": "gravel",
+  "base": "land",
+  "duration": 0.265,
+  "lufs": -17.0,
+  "tp_db": -3.32
+ },
+ {
+  "name": "dirt_walk_01",
+  "category": "dirt",
+  "base": "walk",
+  "duration": 0.311,
+  "lufs": -21.0,
+  "tp_db": -4.27
+ },
+ {
+  "name": "dirt_run_01",
+  "category": "dirt",
+  "base": "run",
+  "duration": 0.252,
+  "lufs": -19.3,
+  "tp_db": -1.29
+ },
+ {
+  "name": "dirt_land_01",
+  "category": "dirt",
+  "base": "land",
+  "duration": 0.289,
+  "lufs": -17.0,
+  "tp_db": -2.18
+ },
+ {
+  "name": "sand_walk_01",
+  "category": "sand",
+  "base": "walk",
+  "duration": 0.363,
+  "lufs": -21.0,
+  "tp_db": -4.72
+ },
+ {
+  "name": "sand_run_01",
+  "category": "sand",
+  "base": "run",
+  "duration": 0.332,
+  "lufs": -19.0,
+  "tp_db": -2.33
+ },
+ {
+  "name": "sand_land_01",
+  "category": "sand",
+  "base": "land",
+  "duration": 0.365,
+  "lufs": -17.0,
+  "tp_db": -3.26
+ },
+ {
+  "name": "snow_walk_01",
+  "category": "snow",
+  "base": "walk",
+  "duration": 0.306,
+  "lufs": -21.0,
+  "tp_db": -3.02
+ },
+ {
+  "name": "snow_run_01",
+  "category": "snow",
+  "base": "run",
+  "duration": 0.266,
+  "lufs": -19.0,
+  "tp_db": -4.74
+ },
+ {
+  "name": "snow_land_01",
+  "category": "snow",
+  "base": "land",
+  "duration": 0.285,
+  "lufs": -17.0,
+  "tp_db": -5.79
+ },
+ {
+  "name": "mud_walk_01",
+  "category": "mud",
+  "base": "walk",
+  "duration": 0.432,
+  "lufs": -21.0,
+  "tp_db": -6.3
+ },
+ {
+  "name": "mud_run_01",
+  "category": "mud",
+  "base": "run",
+  "duration": 0.37,
+  "lufs": -19.0,
+  "tp_db": -3.1
+ },
+ {
+  "name": "mud_land_01",
+  "category": "mud",
+  "base": "land",
+  "duration": 0.38,
+  "lufs": -17.0,
+  "tp_db": -1.08
+ },
+ {
+  "name": "water_walk_01",
+  "category": "water",
+  "base": "walk",
+  "duration": 0.546,
+  "lufs": -21.0,
+  "tp_db": -4.83
+ },
+ {
+  "name": "water_run_01",
+  "category": "water",
+  "base": "run",
+  "duration": 0.499,
+  "lufs": -19.0,
+  "tp_db": -3.12
+ },
+ {
+  "name": "water_land_01",
+  "category": "water",
+  "base": "land",
+  "duration": 0.564,
+  "lufs": -17.0,
+  "tp_db": -5.23
+ }
+]
